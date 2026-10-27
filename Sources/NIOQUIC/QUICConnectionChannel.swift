@@ -566,6 +566,14 @@ extension QUICConnectionChannel where Consumer: ~Copyable {
 }
 
 @available(anyAppleOS 27, *)
+extension QUICConnectionChannel.TransportView where Consumer: ~Copyable {
+    /// The address of the connection's peer.
+    var remoteAddress: SocketAddress? {
+        self.channel.remoteAddress
+    }
+}
+
+@available(anyAppleOS 27, *)
 @available(*, unavailable)
 extension QUICConnectionChannel.TransportView: Sendable where Consumer: ~Copyable {}
 
