@@ -250,7 +250,7 @@ struct QUICCalloutsTests {
 
     /// SwiftNetwork takes keep-alive intervals in whole seconds, and reads `0` as off and
     /// `UInt16.max` as its default: no interval may turn into either.
-    @available(anyAppleOS 26, *)
+    @available(anyAppleOS 27, *)
     @Test(arguments: [
         (Duration.zero, UInt16(0)),
         (.milliseconds(1), 1),

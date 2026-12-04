@@ -19,7 +19,7 @@
 /// The stream's slot in the stream table holds a reference to it, so the stream's operations reach
 /// the driver's state without a lookup. It is not generic, so none of this needs type metadata at
 /// runtime.
-@available(anyAppleOS 26, *)
+@available(anyAppleOS 27, *)
 @usableFromInline
 final class StandaloneStreamFlow {
     let flowID: StandaloneFlowID
@@ -43,7 +43,13 @@ final class StandaloneStreamFlow {
 /// released, so the live flows sit at small positions: this is an array indexed by that position, with
 /// no hashing. The ID itself is checked against the flow found there, so the ID of a released flow
 /// finds nothing, even once a new flow has taken its position.
-@available(anyAppleOS 26, *)
+@available(anyAppleOS 27, *)
+extension StandaloneFlowID {
+    /// The flow's position in the stack's flow table: the low 32 bits of its raw value.
+    var slotIndex: Int { rawValue & 0xFFFF_FFFF }
+}
+
+@available(anyAppleOS 27, *)
 struct StandaloneFlowWindow {
     private var items: ContiguousArray<StandaloneStreamFlow?> = []
 

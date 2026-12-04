@@ -20,6 +20,7 @@ import NIOPosix
 import Testing
 
 @testable import NIOQUIC
+import NIOQUICHelpers
 
 /// A client whose server lost the connection's state learns about it from the stateless reset the
 /// server's next incarnation sends (RFC 9000 Section 10.3), instead of waiting for the idle timeout.
@@ -30,7 +31,7 @@ struct StatelessResetTests {
 
     private static let maxIdleTimeout = Duration.seconds(10)
 
-    @available(anyAppleOS 26, *)
+    @available(anyAppleOS 27, *)
     private static func bindServer(
         port: Int,
         driver: QUICConnectionDriver,
@@ -73,7 +74,7 @@ struct StatelessResetTests {
             .get()
     }
 
-    @available(anyAppleOS 26, *)
+    @available(anyAppleOS 27, *)
     @Test(arguments: Drivers.all)
     func testAClientLearnsOfLostServerStateFromAStatelessReset(drivers: Drivers) async throws {
         let serverDriver = QUICConnectionDriver(drivers.server)

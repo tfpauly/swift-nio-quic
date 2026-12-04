@@ -24,7 +24,7 @@ import Testing
 @testable import NIOQUIC
 
 /// Ignores its streams: the connections in these tests never get far enough to open any.
-@available(anyAppleOS 26, *)
+@available(anyAppleOS 27, *)
 private struct IdleConsumer: QUICStreamConsumer {
     typealias StreamState = Void
 
@@ -59,7 +59,7 @@ struct StateMachineConnectionLifetimeTests {
     /// `close` ran on its channel.
     ///
     /// Takes the connection out of `box`, so the test holds no reference to it while waiting.
-    @available(anyAppleOS 26, *)
+    @available(anyAppleOS 27, *)
     private static func expectReleased<Consumer: QUICStreamConsumer>(
         _ box: NIOLockedValueBox<QUICStreamConnection<Consumer>?>,
         afterRunning close: @escaping @Sendable (_ connection: any Channel) -> EventLoopFuture<Void>
@@ -82,7 +82,7 @@ struct StateMachineConnectionLifetimeTests {
     private struct TimedOut: Error {}
 
     @Test
-    @available(anyAppleOS 26, *)
+    @available(anyAppleOS 27, *)
     func aClientClosedDuringItsHandshakeIsReleased() async throws {
         let certificates = try TestCertificates()
         let paths = try certificates.writeToTemp(fileTag: "aClientClosedDuringItsHandshakeIsReleased-\(UUID())")
@@ -137,7 +137,7 @@ struct StateMachineConnectionLifetimeTests {
     }
 
     @Test
-    @available(anyAppleOS 26, *)
+    @available(anyAppleOS 27, *)
     func aServerShutDownDuringAHandshakeReleasesTheConnection() async throws {
         let certificates = try TestCertificates()
         let paths = try certificates.writeToTemp(

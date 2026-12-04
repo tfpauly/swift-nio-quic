@@ -22,10 +22,22 @@ import Testing
 
 @testable import NIOQUIC
 
-@available(anyAppleOS 26, *)
 struct CertificateTestDrivers: Sendable, CustomTestStringConvertible {
-    var client: QUICConnectionDriver
-    var server: QUICConnectionDriver
+    enum Driver: Sendable {
+        case swiftNetwork
+        case stateMachine
+
+        @available(anyAppleOS 27, *)
+        var connectionDriver: QUICConnectionDriver {
+            switch self {
+            case .swiftNetwork: return .swiftNetwork
+            case .stateMachine: return .stateMachine
+            }
+        }
+    }
+
+    var client: Driver
+    var server: Driver
 
     static let all: [CertificateTestDrivers] = [
         CertificateTestDrivers(client: .swiftNetwork, server: .swiftNetwork),
@@ -40,7 +52,7 @@ struct CertificateTestDrivers: Sendable, CustomTestStringConvertible {
 }
 
 /// Echoes every stream back once it has been read to its end.
-@available(anyAppleOS 26, *)
+@available(anyAppleOS 27, *)
 private struct EchoServer: QUICStreamConsumer {
     typealias StreamState = ByteBuffer
 
@@ -70,7 +82,7 @@ private struct EchoServer: QUICStreamConsumer {
 }
 
 /// Reports each stream's whole response.
-@available(anyAppleOS 26, *)
+@available(anyAppleOS 27, *)
 private struct ResponseCollector: QUICStreamConsumer {
     typealias StreamState = ByteBuffer
 
@@ -105,7 +117,7 @@ private struct ResponseCollector: QUICStreamConsumer {
 /// verifies the server's chain asynchronously, through an ``AsyncVerifier``.
 @Suite(.timeLimit(.minutes(1)))
 struct StreamConsumerCertificateTests {
-    @available(anyAppleOS 26, *)
+    @available(anyAppleOS 27, *)
     private static func serverChannel(
         certificates: TestCAFilePaths,
         serverName: String,
@@ -148,7 +160,7 @@ struct StreamConsumerCertificateTests {
     /// response, or `nil` if the connection closed without one.
     ///
     /// Checks that the client connection runs on `driver`, whether or not the handshake succeeds.
-    @available(anyAppleOS 26, *)
+    @available(anyAppleOS 27, *)
     private static func echo(
         _ request: String,
         to server: any Channel,
@@ -211,7 +223,7 @@ struct StreamConsumerCertificateTests {
     }
 
     @Test(arguments: CertificateTestDrivers.all)
-    @available(anyAppleOS 26, *)
+    @available(anyAppleOS 27, *)
     func aVerifiedServerEchoes(drivers: CertificateTestDrivers) async throws {
         let certificates = try TestCertificates()
         // Each case writes its own files: the cases run in parallel.
@@ -220,7 +232,7 @@ struct StreamConsumerCertificateTests {
         let server = try await Self.serverChannel(
             certificates: paths,
             serverName: certificates.leafName,
-            driver: drivers.server,
+            driver: drivers.server.connectionDriver,
             acceptedDrivers: serverDrivers
         )
         let response = try await Self.echo(
@@ -228,16 +240,16 @@ struct StreamConsumerCertificateTests {
             to: server,
             serverName: certificates.leafName,
             trustRoots: paths,
-            driver: drivers.client
+            driver: drivers.client.connectionDriver
         )
         try await server.close()
         let acceptedDrivers = serverDrivers.withLockedValue { $0 }
-        #expect(!acceptedDrivers.isEmpty && acceptedDrivers.allSatisfy { $0 == drivers.server })
+        #expect(!acceptedDrivers.isEmpty && acceptedDrivers.allSatisfy { $0 == drivers.server.connectionDriver })
         #expect(response == "ping")
     }
 
     @Test(arguments: CertificateTestDrivers.all)
-    @available(anyAppleOS 26, *)
+    @available(anyAppleOS 27, *)
     func aServerWithAnUntrustedChainIsRejected(drivers: CertificateTestDrivers) async throws {
         let certificates = try TestCertificates()
         let paths = try certificates.writeToTemp(fileTag: "aServerWithAnUntrustedChainIsRejected-\(UUID())")
@@ -246,7 +258,7 @@ struct StreamConsumerCertificateTests {
         let server = try await Self.serverChannel(
             certificates: paths,
             serverName: certificates.leafName,
-            driver: drivers.server,
+            driver: drivers.server.connectionDriver,
             acceptedDrivers: serverDrivers
         )
         // The client's verifier rejects the chain, which fails the handshake with a TLS error
@@ -257,12 +269,12 @@ struct StreamConsumerCertificateTests {
                 to: server,
                 serverName: certificates.leafName,
                 trustRoots: otherRoots,
-                driver: drivers.client
+                driver: drivers.client.connectionDriver
             )
         }
         try await server.close()
         let acceptedDrivers = serverDrivers.withLockedValue { $0 }
-        #expect(!acceptedDrivers.isEmpty && acceptedDrivers.allSatisfy { $0 == drivers.server })
+        #expect(!acceptedDrivers.isEmpty && acceptedDrivers.allSatisfy { $0 == drivers.server.connectionDriver })
         // A CRYPTO_ERROR (RFC 9000 Section 20.1), not some other failure such as a timeout.
         #expect(error?.isApplication == false)
         #expect(error.map { (0x100...0x1ff).contains($0.code) } == true, "\(String(describing: error))")

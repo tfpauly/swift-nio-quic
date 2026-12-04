@@ -218,7 +218,7 @@ enum QUICCallout {
     }
 }
 
-@available(anyAppleOS 26, *)
+@available(anyAppleOS 27, *)
 extension QUICCallout {
     /// The keep-alive interval in the whole seconds ``setKeepalive(_:seconds:)`` takes.
     ///

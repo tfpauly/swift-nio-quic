@@ -1073,8 +1073,8 @@ struct StreamTableTests {
     // MARK: - Draining
 
     @available(anyAppleOS 27, *)
-    @Test
-    func streamOpenedFromChannelReadCompleteIsVisitedWithoutAnotherDatagram() async throws {
+    @Test(arguments: Drivers.all)
+    func streamOpenedFromChannelReadCompleteIsVisitedWithoutAnotherDatagram(drivers: Drivers) async throws {
         let opened = NIOLockedValueBox(Set<QUICStreamHandle>())
         let echoed = makePromise(of: Void.self, timeout: .seconds(10))
         let visitedInTime = makePromise(of: Bool.self, timeout: .seconds(10))
@@ -1084,6 +1084,7 @@ struct StreamTableTests {
         }
 
         try await withConsumerPair(
+            drivers: drivers,
             client: CallbackConsumer(makeState: { ByteBuffer() }) { visit in
                 var visit = visit
                 if visit.events.contains(.opened) {

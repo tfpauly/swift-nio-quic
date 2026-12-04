@@ -793,7 +793,7 @@ extension QUICStreamCore {
 
 /// The stream operations for a stream a ``StateMachineQUICConnection`` drives. They make the same
 /// state transitions as the `SwiftNetwork` ones; only the calls into the stack differ.
-@available(anyAppleOS 26, *)
+@available(anyAppleOS 27, *)
 extension QUICStreamCore {
     /// Hands the stream's readable bytes to `body`. See ``read(minContiguous:withEventContext:_:)``.
     mutating func read<Consumer: QUICStreamConsumer & ~Copyable>(
@@ -1017,7 +1017,7 @@ extension QUICStreamCore {
                 stateMachine.stopSending(flow, code: QUICApplicationErrorCode(0)!)
             }
         }
-        self.abandonLocally()
+        self.discardBufferedReadsAndWrites()
         self.finPending = false
         self.coalescedBytes = []
     }

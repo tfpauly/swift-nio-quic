@@ -1503,7 +1503,7 @@ private func makeConnectionAdmissionController(
 }
 
 /// The implementation that drives a connection.
-@available(anyAppleOS 26, *)
+@available(anyAppleOS 27, *)
 enum QUICConnectionDriver: Hashable, Sendable {
     /// The SwiftNetwork framework's `QUICConnection`.
     case swiftNetwork
@@ -1540,6 +1540,8 @@ enum QUICConnectionDriver: Hashable, Sendable {
         "initialMaxData", "initialMaxStreamDataBidiLocal", "initialMaxStreamDataBidiRemote",
         "initialMaxStreamDataUni", "initialMaxStreamsBidi", "initialMaxStreamsUni", "maxIdleTimeout",
         "keepAliveInterval", "maxDatagramFrameSize", "initialPacketSize", "forceVersionNegotiation",
+        // The handler's graceful shutdown, which does not depend on the driver.
+        "maxGracefulShutdownDuration",
     ]
 
     /// The ``QUICConfiguration`` properties the state machine driver implements only at their

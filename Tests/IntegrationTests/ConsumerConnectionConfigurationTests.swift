@@ -25,7 +25,7 @@ import Testing
 struct ConsumerConnectionConfigurationTests {
     /// Adds a handler that hands every datagram the connection receives to `onDatagram`, which
     /// runs on the connection's event loop.
-    @available(anyAppleOS 26, *)
+    @available(anyAppleOS 27, *)
     private static func onDatagram<Consumer: QUICStreamConsumer>(
         of connection: QUICStreamConnection<Consumer>,
         _ onDatagram: @escaping @Sendable (_ datagram: ByteBuffer, _ channel: any Channel) -> Void
@@ -37,7 +37,7 @@ struct ConsumerConnectionConfigurationTests {
         )
     }
 
-    @available(anyAppleOS 26, *)
+    @available(anyAppleOS 27, *)
     private static func addClientDatagramCapture<Client, Server>(
         to pair: ConsumerPair<Client, Server>,
         _ onDatagram: @escaping @Sendable (_ datagram: ByteBuffer) -> Void
@@ -49,7 +49,7 @@ struct ConsumerConnectionConfigurationTests {
     }
 
     /// Datagrams (RFC 9221) reach the peer, and the peer's answers come back.
-    @available(anyAppleOS 26, *)
+    @available(anyAppleOS 27, *)
     @Test(arguments: Drivers.all)
     func testDatagramsAreEchoed(drivers: Drivers) async throws {
         let echoed = makePromise(of: ByteBuffer.self, timeout: .seconds(5))
@@ -72,7 +72,7 @@ struct ConsumerConnectionConfigurationTests {
     }
 
     /// A peer which advertised no `max_datagram_frame_size` gets no datagrams: the write fails.
-    @available(anyAppleOS 26, *)
+    @available(anyAppleOS 27, *)
     @Test(arguments: Drivers.all)
     func testDatagramsToAPeerWithoutDatagramSupportFail(drivers: Drivers) async throws {
         try await withConsumerPair(
@@ -89,7 +89,7 @@ struct ConsumerConnectionConfigurationTests {
     }
 
     /// A datagram larger than the peer's `max_datagram_frame_size` fails; smaller ones still work.
-    @available(anyAppleOS 26, *)
+    @available(anyAppleOS 27, *)
     @Test(arguments: Drivers.all)
     func testDatagramsLargerThanThePeerAcceptsFail(drivers: Drivers) async throws {
         let echoed = makePromise(of: ByteBuffer.self, timeout: .seconds(5))
@@ -117,7 +117,7 @@ struct ConsumerConnectionConfigurationTests {
 
     /// No packet is larger than the configured packet size, so a datagram that needs a larger
     /// packet isn't sent; a server matching the client's Initial uses the client's size.
-    @available(anyAppleOS 26, *)
+    @available(anyAppleOS 27, *)
     @Test(
         arguments: Drivers.all,
         [
@@ -164,7 +164,7 @@ struct ConsumerConnectionConfigurationTests {
     }
 
     /// Keepalives hold an otherwise idle connection open past its idle timeout.
-    @available(anyAppleOS 26, *)
+    @available(anyAppleOS 27, *)
     @Test(arguments: Drivers.all)
     func testKeepalivesHoldAnIdleConnectionOpen(drivers: Drivers) async throws {
         let recording = StreamRecording()
@@ -193,7 +193,7 @@ struct ConsumerConnectionConfigurationTests {
     }
 
     /// A client forcing Version Negotiation (RFC 9000 Section 6) still connects.
-    @available(anyAppleOS 26, *)
+    @available(anyAppleOS 27, *)
     @Test(arguments: Drivers.all)
     func testAClientForcingVersionNegotiationConnects(drivers: Drivers) async throws {
         let recording = StreamRecording()

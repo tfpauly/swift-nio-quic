@@ -22,7 +22,7 @@ import Testing
 @testable import NIOQUIC
 
 /// Reads its streams to their end, counting what arrived so far, and reports each stream's total.
-@available(anyAppleOS 26, *)
+@available(anyAppleOS 27, *)
 struct ProgressConsumer: QUICStreamConsumer {
     typealias StreamState = Void
 
@@ -64,7 +64,7 @@ struct ProgressConsumer: QUICStreamConsumer {
 struct StateMachineMigrationTests {
     private static let host = "127.0.0.1"
 
-    @available(anyAppleOS 26, *)
+    @available(anyAppleOS 27, *)
     @Test(arguments: [
         Drivers(client: .stateMachine, server: .stateMachine),
         Drivers(client: .swiftNetwork, server: .stateMachine),
@@ -81,7 +81,7 @@ struct StateMachineMigrationTests {
         try await eventLoopGroup.shutdownGracefully()
     }
 
-    @available(anyAppleOS 26, *)
+    @available(anyAppleOS 27, *)
     private static func transferWhileTheClientRebinds(
         drivers: Drivers,
         eventLoopGroup: MultiThreadedEventLoopGroup
@@ -132,14 +132,15 @@ struct StateMachineMigrationTests {
             }.get()
 
             // Only completes if the server moves the connection over to the client's new address.
-            #expect(await responses.next() == responseSize)
+            let next = await responses.next(isolation: #isolation)
+            #expect(next == responseSize)
             let server = try #require(serverConnection.withLockedValue { $0 })
             #expect(server.channel.remoteAddress == newSocket.localAddress)
         }
     }
 
     /// Anyone who sees the connection's traffic can send packets to it from any address.
-    @available(anyAppleOS 26, *)
+    @available(anyAppleOS 27, *)
     @Test
     func packetsFromManyAddressesDontGrowTheServersPaths() async throws {
         let serverConnection = NIOLockedValueBox<QUICStreamConnection<EchoConsumer>?>(nil)

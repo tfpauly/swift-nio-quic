@@ -78,7 +78,7 @@ struct StateMachineClosingTests {
         try $0.addHandler(InboundDelay(Self.delay))
     }
 
-    @available(anyAppleOS 26, *)
+    @available(anyAppleOS 27, *)
     @Test(arguments: [
         Drivers(client: .stateMachine, server: .stateMachine),
         Drivers(client: .stateMachine, server: .swiftNetwork),
@@ -123,7 +123,7 @@ struct StateMachineClosingTests {
         }
     }
 
-    @available(anyAppleOS 26, *)
+    @available(anyAppleOS 27, *)
     @Test
     func aLocalTransportErrorReachesTheApplicationAtOnce() async throws {
         // The P-256 generator as a public key: not the server's key, so the client's TLS rejects
@@ -167,7 +167,7 @@ struct StateMachineClosingTests {
         }
     }
 
-    @available(anyAppleOS 26, *)
+    @available(anyAppleOS 27, *)
     @Test
     func aConnectionClosedByThePeerIsReleasedAfterItsDrainingPeriod() async throws {
         let serverConnection = NIOLockedValueBox<QUICStreamConnection<EchoConsumer>?>(nil)
@@ -218,7 +218,7 @@ struct StateMachineClosingTests {
         #expect(releasedAt - closedAt > .milliseconds(300), "released \(releasedAt - closedAt) after the close")
     }
 
-    @available(anyAppleOS 26, *)
+    @available(anyAppleOS 27, *)
     @Test
     func aConnectionWhoseChannelIsGoneAnswersThePeerWhileClosing() async throws {
         let serverConnection = NIOLockedValueBox<QUICStreamConnection<EchoConsumer>?>(nil)

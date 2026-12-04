@@ -245,7 +245,7 @@ extension NIOCore.ByteBuffer {
     }
 }
 
-@available(anyAppleOS 26, *)
+@available(anyAppleOS 27, *)
 extension QUICPacketHeader {
     /// The Version Negotiation packet (RFC 9000 Section 17.2.1) that answers this packet. It lists
     /// the versions SwiftNetwork's connections speak, and swaps the packet's connection IDs, as

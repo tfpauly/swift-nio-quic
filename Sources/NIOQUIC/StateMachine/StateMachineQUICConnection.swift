@@ -32,7 +32,7 @@ import Musl
 /// The standalone protocol asks the driver for the frames it builds datagrams in. Each is a
 /// `ByteBuffer` the driver hands out (wrapped by a `Frame`, which owns this box), and the finished
 /// datagram goes to NIO as that same buffer, with the packet's offset and length.
-@available(anyAppleOS 26, *)
+@available(anyAppleOS 27, *)
 final class OutputDatagram {
     var buffer: ByteBuffer
 
@@ -87,7 +87,7 @@ final class OutputDatagram {
 ///
 /// NIO feeds it datagrams and the time, collects the datagrams it queued, drains its events, and
 /// arms one scheduled task for the deadline it asks for.
-@available(anyAppleOS 26, *)
+@available(anyAppleOS 27, *)
 final class StateMachineQUICConnection<Consumer: QUICStreamConsumer & ~Copyable> {
     private var quic: StandaloneQUICConnection
     private let environment: StandaloneEnvironment
@@ -614,7 +614,7 @@ final class StateMachineQUICConnection<Consumer: QUICStreamConsumer & ~Copyable>
         guard !self.reportedClose else { return }
         self.reportedClose = true
         var reported: (any Error)?
-        if !self.closedLocally, let error, !error.isIdleTimeout {
+        if !self.closedLocally, let error, !error.isTimeout {
             if let code = error.quicTransportError, code != 0 {
                 reported = QUICConnectionError(reason: error.description, isApplication: false, code: UInt64(code))
             } else if let code = error.quicApplicationError, code != 0 {

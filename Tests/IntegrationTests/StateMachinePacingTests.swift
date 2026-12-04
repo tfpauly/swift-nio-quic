@@ -48,7 +48,7 @@ final class BurstCounter: ChannelOutboundHandler {
 }
 
 /// Reads its streams to their end and reports how many bytes each had, once.
-@available(anyAppleOS 26, *)
+@available(anyAppleOS 27, *)
 struct ByteCountingConsumer: QUICStreamConsumer {
     /// The bytes read so far, `nil` once the stream ended.
     typealias StreamState = Int?
@@ -85,7 +85,7 @@ struct ByteCountingConsumer: QUICStreamConsumer {
 /// once goes out over the RTT, not in one burst.
 @Suite(.timeLimit(.minutes(1)))
 struct StateMachinePacingTests {
-    @available(anyAppleOS 26, *)
+    @available(anyAppleOS 27, *)
     @Test
     func aWindowThatOpensAtOnceGoesOutPaced() async throws {
         let chunkSize = 64 * 1024
@@ -110,7 +110,8 @@ struct StateMachinePacingTests {
         ) { pair in
             // The first download grows the congestion window.
             _ = try await pair.openClientStream(state: 0, writing: ByteBuffer(string: "GET /quic"), fin: true)
-            #expect(await responses.next() == responseSize)
+            let next = await responses.next(isolation: #isolation)
+            #expect(next == responseSize)
 
             let server = try #require(serverConnection.withLockedValue { $0 })
             let (window, datagramSize) = try await server.channel.eventLoop.submit {
@@ -124,7 +125,8 @@ struct StateMachinePacingTests {
             // The second response could use all of the window at once.
             largestBurst.withLockedValue { $0 = 0 }
             _ = try await pair.openClientStream(state: 0, writing: ByteBuffer(string: "GET /quic"), fin: true)
-            #expect(await responses.next() == responseSize)
+            let nextAgain = await responses.next(isolation: #isolation)
+            #expect(nextAgain == responseSize)
 
             // Paced, a burst is about a millisecond of the rate (CorePacer), at most a 25th of
             // the window at this RTT; a drain that runs late sends two. Unpaced, it is the whole

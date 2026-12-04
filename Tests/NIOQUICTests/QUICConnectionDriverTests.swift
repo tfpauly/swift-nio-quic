@@ -18,7 +18,7 @@ import Testing
 
 @Suite
 struct QUICConnectionDriverTests {
-    @available(anyAppleOS 26, *)
+    @available(anyAppleOS 27, *)
     private static var configuration: QUICConfiguration {
         QUICConfiguration.forClient(
             verificationConfiguration: .rawPublicKeys(publicKeyFilePath: "unused"),
@@ -27,13 +27,13 @@ struct QUICConnectionDriverTests {
     }
 
     @Test
-    @available(anyAppleOS 26, *)
+    @available(anyAppleOS 27, *)
     func theStateMachineServesADefaultConfiguration() {
         #expect(QUICConnectionDriver.stateMachineSupports(Self.configuration))
     }
 
     @Test
-    @available(anyAppleOS 26, *)
+    @available(anyAppleOS 27, *)
     func featuresTheStateMachineLacksFallBackToSwiftNetwork() {
         var keyLog = Self.configuration
         keyLog.keyLogPath = "/tmp/keys"
@@ -48,7 +48,7 @@ struct QUICConnectionDriverTests {
     }
 
     @Test
-    @available(anyAppleOS 26, *)
+    @available(anyAppleOS 27, *)
     func theStateMachineServesTheFeaturesItImplements() {
         var keepalive = Self.configuration
         keepalive.keepAliveInterval = .seconds(5)
@@ -67,7 +67,7 @@ struct QUICConnectionDriverTests {
     /// Every configuration property is either implemented by the state machine driver or checked
     /// by ``QUICConnectionDriver/stateMachineSupports(_:)``: a new one must be added to one of them.
     @Test
-    @available(anyAppleOS 26, *)
+    @available(anyAppleOS 27, *)
     func everyConfigurationPropertyIsAllowedOrChecked() {
         let properties = Set(Mirror(reflecting: Self.configuration).children.compactMap(\.label))
         let implemented = QUICConnectionDriver.stateMachineProperties

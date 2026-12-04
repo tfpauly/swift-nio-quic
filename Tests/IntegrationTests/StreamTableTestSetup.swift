@@ -49,7 +49,7 @@ struct Drivers: Sendable, CustomTestStringConvertible {
     }
 }
 
-@available(anyAppleOS 26, *)
+@available(anyAppleOS 27, *)
 extension QUICConnectionDriver {
     init(_ driver: Drivers.Driver) {
         switch driver {
@@ -783,7 +783,7 @@ struct CallbackConsumer<State>: QUICStreamConsumer, Sendable {
 
 /// Answers a request with `size` bytes, never writing past ``QUICStream/writableBytes``. Once the
 /// peer's flow control window is used up it has to wait for ``QUICStreamEvents/writable``.
-@available(anyAppleOS 26, *)
+@available(anyAppleOS 27, *)
 struct WindowedSenderConsumer: QUICStreamConsumer {
     struct StreamState {
         var request = ByteBuffer()
@@ -848,7 +848,7 @@ struct WindowedSenderConsumer: QUICStreamConsumer {
 
 /// Reads every stream with `minContiguousBytes`, counting the bytes, and succeeds `received` with
 /// the count at the end of the first stream.
-@available(anyAppleOS 26, *)
+@available(anyAppleOS 27, *)
 struct MinContiguousReader: QUICStreamConsumer {
     typealias StreamState = Int
 

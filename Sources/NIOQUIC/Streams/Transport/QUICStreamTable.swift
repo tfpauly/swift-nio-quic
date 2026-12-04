@@ -549,7 +549,7 @@ extension QUICStreamTable where Consumer: ~Copyable {
             }
         } else {
             // The connection is going away; there is nothing to tell the peer per stream.
-            self.abandonAllLocally()
+            self.vacateAllSlots()
         }
         self.retireAnchor()
         // Closed first, and with nothing held: the states' deinits are consumer code, and an `open`
@@ -708,7 +708,7 @@ extension QUICStreamTable where Consumer: ~Copyable {
             transport.pointee.core.close(on: stateMachine, id: id)
         } else {
             stateMachine.cancelPendingOpen(flow: transport.pointee.core.flow)
-            transport.pointee.core.abandonLocally()
+            transport.pointee.core.discardBufferedReadsAndWrites()
         }
 
         self._transportStates.removeValue(for: handle)
@@ -888,7 +888,7 @@ private struct SlotRegistration: ProtocolInstance, ~Copyable {
 }
 
 /// The flow control windows a connection advertises for what it receives (RFC 9000 Section 4).
-@available(anyAppleOS 26, *)
+@available(anyAppleOS 27, *)
 struct ReceiveWindows {
     /// The window of a bidirectional stream the local peer opened.
     var bidirectionalLocal: Int
