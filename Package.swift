@@ -56,7 +56,7 @@ let package = Package(
         .package(url: "https://github.com/apple/swift-nio-quic-helpers.git", .upToNextMinor(from: "0.1.1")),
         .package(
             url: "https://github.com/apple/swift-network-evolution",
-            revision: "8841f494b0cec107bb5c58e8bb4b140e74a6219c",
+            revision: "086c8310c57f9770c821815303479893b9ae65c3",
             traits: swiftNetworkTraits
         ),
         .package(url: "https://github.com/apple/swift-tls", .upToNextMinor(from: "0.2.0")),

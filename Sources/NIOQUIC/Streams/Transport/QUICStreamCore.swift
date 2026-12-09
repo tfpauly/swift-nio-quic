@@ -858,8 +858,8 @@ extension QUICStreamCore {
     func writableBytes<Consumer: QUICStreamConsumer & ~Copyable>(
         on stateMachine: StateMachineQUICConnection<Consumer>
     ) -> Int {
-        guard self.flow != nil, !self.state.isSendFinished else { return 0 }
-        return stateMachine.writableBytes()
+        guard let flow = self.flow, !self.state.isSendFinished else { return 0 }
+        return stateMachine.writableBytes(of: flow)
     }
 
     /// Hands queued writes to the state machine. See ``flush(fin:in:)``.

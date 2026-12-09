@@ -146,6 +146,10 @@ final class StateMachineQUICConnection<Consumer: QUICStreamConsumer & ~Copyable>
     /// The largest UDP payload sent.
     private let maximumDatagramSize: Int
 
+    /// The keep-alive interval to give the connection once its handshake completes, in whole seconds, or
+    /// `nil` to keep SwiftNetwork's own setting.
+    private let keepAliveSeconds: UInt16?
+
     #if DEBUG
     /// Runs when the connection is released, so tests can check that nothing keeps it alive.
     var _forTesting_onDeinit: (() -> Void)?
@@ -154,9 +158,12 @@ final class StateMachineQUICConnection<Consumer: QUICStreamConsumer & ~Copyable>
         self._forTesting_onDeinit?()
     }
 
-    /// The congestion window, in bytes. The standalone protocol doesn't expose it.
+    /// The congestion window, in bytes.
     var _forTesting_congestionWindow: Int {
-        0
+        guard case .dataTransferSnapshot(let snapshot)? = self.quic.getMetrics(.dataTransferSnapshot) else {
+            return 0
+        }
+        return Int(clamping: snapshot.transportCongestionWindow)
     }
 
     /// The paths the driver keeps.
@@ -174,6 +181,7 @@ final class StateMachineQUICConnection<Consumer: QUICStreamConsumer & ~Copyable>
         quic: consuming StandaloneQUICConnection,
         environment: StandaloneEnvironment,
         maximumDatagramSize: Int,
+        keepAliveSeconds: UInt16?,
         role: Role,
         localAddress: SocketAddress,
         remoteAddress: SocketAddress,
@@ -186,6 +194,7 @@ final class StateMachineQUICConnection<Consumer: QUICStreamConsumer & ~Copyable>
         self.quic = quic
         self.environment = environment
         self.maximumDatagramSize = maximumDatagramSize
+        self.keepAliveSeconds = keepAliveSeconds
         self.role = role
         self.localAddress = localAddress
         self.remoteAddress = SendableAddress(remoteAddress)
@@ -343,6 +352,7 @@ final class StateMachineQUICConnection<Consumer: QUICStreamConsumer & ~Copyable>
             quic: quic,
             environment: environment,
             maximumDatagramSize: packetSize,
+            keepAliveSeconds: configuration.keepAliveInterval.map { QUICCallout.keepAliveSeconds(for: $0) },
             role: role,
             localAddress: localAddress,
             remoteAddress: remoteAddress,
@@ -509,7 +519,15 @@ final class StateMachineQUICConnection<Consumer: QUICStreamConsumer & ~Copyable>
             case .connected(nil):
                 if !self.reportedHandshake {
                     self.reportedHandshake = true
-                    self.channelView?.handshakeCompleted(peerMaxDatagramFrameSize: 0)
+                    // The connection's own metadata holds the keep-alive setting and what the peer
+                    // advertised, and needs no flow.
+                    let metadata = self.quic.getConnectionMetadata()?.connectionMetadata
+                    if let keepAliveSeconds = self.keepAliveSeconds {
+                        metadata?.setKeepalive(keepAlive: keepAliveSeconds)
+                    }
+                    self.channelView?.handshakeCompleted(
+                        peerMaxDatagramFrameSize: Int(metadata?.remoteMaxDatagramFrameSize ?? 0)
+                    )
                 }
             case .connected(let flow?):
                 self.flowConnected(flow)
@@ -772,13 +790,8 @@ final class StateMachineQUICConnection<Consumer: QUICStreamConsumer & ~Copyable>
 
     /// Opens a stream for a slot.
     func openStream(for handle: QUICStreamHandle, bidirectional: Bool) {
-        guard bidirectional else {
-            // The standalone protocol opens bidirectional streams only.
-            self.streamTable?.streamDisconnected(handle, error: NetworkError.posix(ENOTSUP))
-            return
-        }
         do throws(NetworkError) {
-            let flowID = try self.quic.openStream()
+            let flowID = try self.quic.openStream(unidirectional: !bidirectional)
             let flow = StandaloneStreamFlow(flowID: flowID)
             self.flows.insert(flowID, handle)
             self.streamTable?.attachFlow(flow, to: handle)
@@ -886,9 +899,9 @@ final class StateMachineQUICConnection<Consumer: QUICStreamConsumer & ~Copyable>
         frames.add(frame: merged)
     }
 
-    func writableBytes() -> Int {
-        // The protocol queues whatever it is given and applies flow control itself.
-        4 << 20
+    /// How many bytes the stream's flow control and the connection's take now.
+    func writableBytes(of flow: StandaloneStreamFlow) -> Int {
+        (try? self.quic.outboundRoomAvailable(flow: flow.flowID)) ?? 0
     }
 
     /// Hands frames to a stream, with the FIN on the last one if `fin`. Returns whether the
