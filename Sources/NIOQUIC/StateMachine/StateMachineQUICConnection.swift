@@ -551,6 +551,10 @@ final class StateMachineQUICConnection<Consumer: QUICStreamConsumer & ~Copyable>
                 self.connectionClosed(error: error)
             case .outboundDataReady:
                 ()
+            case .pathRemoved(let path):
+                // The protocol dropped the path: forget the address it led to, and free the path.
+                self.paths.removeAll { $0.id == path }
+                self.quic.removePath(path)
             case .network, .inboundDataAvailable(nil), .outboundRoomAvailable(nil),
                 .inboundAborted(nil, _), .outboundAborted(nil, _):
                 ()
