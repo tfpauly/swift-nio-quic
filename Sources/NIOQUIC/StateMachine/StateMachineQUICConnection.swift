@@ -932,6 +932,12 @@ final class StateMachineQUICConnection<Consumer: QUICStreamConsumer & ~Copyable>
         } catch {
             return false
         }
+        if !fin {
+            // The protocol reports `outboundRoomAvailable` only to a stream whose room a call found to be
+            // zero. A writer that has just filled the room asks nothing more, so ask for it: a stream the
+            // write left without room is told when room opens.
+            _ = try? self.quic.outboundRoomAvailable(flow: flow.flowID)
+        }
         self.outputProduced()
         return true
     }
