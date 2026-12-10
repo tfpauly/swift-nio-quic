@@ -110,10 +110,14 @@ final class StateMachineQUICConnection<Consumer: QUICStreamConsumer & ~Copyable>
 
     /// The paths a server knows, by the client address they lead to, in the order they were added;
     /// the handshake's path first. A client only has the one to the server.
-    private var paths: [(address: SocketAddress, id: StandalonePathID)]
+    private var paths: [(address: SocketAddress, id: StandalonePathID, isValidated: Bool)]
 
-    /// The most paths a server keeps.
-    static var maximumPaths: Int { 4 }
+    /// The path the connection runs on, which the protocol never takes down.
+    private var currentPath: StandalonePathID
+
+    /// The most paths a server keeps. A peer can make a server start a path with any datagram, before it
+    /// is known to come from where it says, so the number of paths is capped.
+    static var maximumPaths: Int { 20 }
     private var inReadLoop = false
     /// Whether the connection was told its outbound data is batched.
     private var batching = false
@@ -190,7 +194,8 @@ final class StateMachineQUICConnection<Consumer: QUICStreamConsumer & ~Copyable>
         logger: Logger
     ) {
         self.timers = timers
-        self.paths = [(remoteAddress, quic.primaryPath)]
+        self.paths = [(remoteAddress, quic.primaryPath, true)]
+        self.currentPath = quic.primaryPath
         self.quic = quic
         self.environment = environment
         self.maximumDatagramSize = maximumDatagramSize
@@ -481,14 +486,22 @@ final class StateMachineQUICConnection<Consumer: QUICStreamConsumer & ~Copyable>
             return path.id
         }
         if self.paths.count >= Self.maximumPaths {
-            // Drop the oldest path other than the handshake's.
-            self.paths.remove(at: 1)
+            // Make room by taking down the oldest path that has not been validated: a peer that is not
+            // there to be reached costs the least. If every path is validated, the oldest other than the
+            // one the connection runs on goes.
+            let victim =
+                self.paths.firstIndex { !$0.isValidated && $0.id != self.currentPath }
+                ?? self.paths.firstIndex { $0.id != self.currentPath }
+            if let victim {
+                let evicted = self.paths.remove(at: victim)
+                self.quic.abandonPath(evicted.id)
+            }
         }
         let local = self.localAddress.toEndpoint()
         guard let id = try? self.quic.addPath(local: local, remote: address.toEndpoint()) else {
             return self.quic.primaryPath
         }
-        self.paths.append((address, id))
+        self.paths.append((address, id, false))
         return id
     }
 
@@ -555,10 +568,28 @@ final class StateMachineQUICConnection<Consumer: QUICStreamConsumer & ~Copyable>
                 // The protocol dropped the path: forget the address it led to, and free the path.
                 self.paths.removeAll { $0.id == path }
                 self.quic.removePath(path)
-            case .network, .inboundDataAvailable(nil), .outboundRoomAvailable(nil),
+            case .network(let event):
+                self.pathEvent(event)
+            case .inboundDataAvailable(nil), .outboundRoomAvailable(nil),
                 .inboundAborted(nil, _), .outboundAborted(nil, _):
                 ()
             }
+        }
+    }
+
+    /// Keeps what the protocol says about its paths: which are validated, and which it runs on.
+    private func pathEvent(_ event: NetworkProtocolEvent) {
+        switch event.quicEvent {
+        case .pathValidated(let info)?:
+            if let index = self.paths.firstIndex(where: { $0.address.addressEndpointType == info.remote.type }) {
+                self.paths[index].isValidated = true
+            }
+        case .pathCurrent(let info)?:
+            if let path = self.paths.first(where: { $0.address.addressEndpointType == info.remote.type }) {
+                self.currentPath = path.id
+            }
+        default:
+            ()
         }
     }
 
@@ -679,7 +710,7 @@ final class StateMachineQUICConnection<Consumer: QUICStreamConsumer & ~Copyable>
         self.environment.turn()
         self.processEvents()
         for index in self.paths.indices {
-            let (address, path) = self.paths[index]
+            let (address, path, _) = self.paths[index]
             var frames = self.quic.takeOutbound(path: path)
             frames.iterateMutableFrames { frame -> FrameArray.FrameIterationResult in
                 if let datagram = OutputDatagram.datagram(from: frame, allocator: self.allocator) {
